@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GPT-4</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style id="app-style">
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f9fafb;
+      height: 100vh;
+      overflow: hidden;
+    }
+    
+    .chat-container {
+      max-width: 768px;
+      height: 100vh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background-color: white;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+    }
+    
+    /* Add header styles */
+    .chat-header {
+      padding: 1rem;
+      background-color: white;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: center;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    
+    /* Add footer styles */
+    .chat-footer {
+      padding: 0.75rem;
+      background-color: white;
+      border-top: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #6b7280;
+    }
+    
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+      scroll-behavior: smooth;
+    }
+    
+    .message {
+      max-width: 80%;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 1rem;
+      animation: fade-in 0.3s ease-in-out;
+    }
+    
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Add slide-in animations */
+    @keyframes slide-in-right {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    @keyframes slide-in-left {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    .user-message {
+      background-color: #e9f3ff;
+      color: #1e40af;
+      margin-left: auto;
+      border-top-right-radius: 0.25rem;
+      animation: slide-in-right 0.3s ease-in-out;
+    }
+    
+    .ai-message {
+      background-color: #f3f4f6;
+      color: #374151;
+      margin-right: auto;
+      border-top-left-radius: 0.25rem;
+      animation: slide-in-left 0.3s ease-in-out;
+    }
+    
+    .typing-indicator {
+      display: flex;
+      padding: 0.75rem 1rem;
+      background-color: #f3f4f6;
+      border-radius: 1rem;
+      margin-bottom: 1rem;
+      width: fit-content;
+    }
+    
+    .typing-indicator span {
+      height: 8px;
+      width: 8px;
+      margin: 0 2px;
+      background-color: #9ca3af;
+      border-radius: 50%;
+      display: inline-block;
+      opacity: 0.6;
+    }
+    
+    .typing-indicator span:nth-child(1) {
+      animation: bounce 1.2s infinite 0.1s;
+    }
+    
+    .typing-indicator span:nth-child(2) {
+      animation: bounce 1.2s infinite 0.3s;
+    }
+    
+    .typing-indicator span:nth-child(3) {
+      animation: bounce 1.2s infinite 0.5s;
+    }
+    
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    
+    .input-container {
+      border-top: 1px solid #e5e7eb;
+      padding: 1rem;
+      background-color: white;
+    }
+    
+    .input-area {
+      border: 1px solid #d1d5db;
+      border-radius: 0.5rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .input-field {
+      resize: none;
+      padding: 0.75rem;
+      outline: none;
+      border: none;
+      min-height: 60px;
+      max-height: 150px;
+    }
+    
+    .send-button {
+      background-color: #2563eb;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      font-weight: 500;
+    }
+    
+    .send-button:hover {
+      background-color: #1d4ed8;
+    }
+    
+    .send-button:disabled {
+      background-color: #93c5fd;
+      cursor: not-allowed;
+    }
+    
+    .error-banner {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .close-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #b91c1c;
+    }
+    
+    .welcome-message {
+      text-align: center;
+      color: #6b7280;
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+    
+    .welcome-message h2 {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+    
+    .welcome-message p {
+      font-size: 0.875rem;
+    }
+    
+    .date-divider {
+      display: flex;
+      align-items: center;
+      margin: 1rem 0;
+      color: #6b7280;
+      font-size: 0.75rem;
+    }
+    
+    .date-divider::before,
+    .date-divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .date-divider::before {
+      margin-right: 0.5rem;
+    }
+    
+    .date-divider::after {
+      margin-left: 0.5rem;
+    }
+    
+    .message-timestamp { 
+      font-size: 0.65rem; 
+      color: #9ca3af; 
+      margin-top: 0.25rem; 
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .message {
+        max-width: 90%;
+      }
+      
+      .input-container {
+        padding: 0.75rem;
+      }
+    }
+    
+    .hidden { 
+      display: none !important; 
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <!-- Add header -->
+    <div class="chat-header">
+      GPT-4 Chat
+    </div>
+    
+    <div id="chatMessages" class="chat-messages">
+      <div class="welcome-message">
+        <h2>Bienvenido a GPT-4 Chat</h2>
+        <p>Puedes iniciar la conversación escribiendo un mensaja abajo.</p>
+      </div>
+    </div>
+    
+    <div class="input-container">
+      <div id="errorBanner" class="error-banner hidden">
+        <span>Failed to send message. Please try again.</span>
+        <button class="close-btn"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="input-area">
+        <textarea 
+          id="messageInput" 
+          class="input-field" 
+          placeholder="Escribe tu mensaje aquí..." 
+          rows="1"
+        ></textarea>
+      </div>
+      <div class="flex justify-end mt-2">
+        <button id="sendButton" class="send-button">
+          <span>Send Message</span>
+          <i class="fas fa-paper-plane ml-2"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Add footer -->
+    <div class="chat-footer">
+      Hecho por Miguel Ojeda
+    </div>
+  </div>
+
+  <script id="app-script">
+    // DOM elements
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const errorBanner = document.getElementById('errorBanner');
+    
+    // Close error banner when close button is clicked
+    errorBanner.querySelector('.close-btn').addEventListener('click', () => {
+      errorBanner.classList.add('hidden');
+    });
+    
+    // Auto-resize the textarea as user types
+    messageInput.addEventListener('input', () => {
+      messageInput.style.height = 'auto';
+      messageInput.style.height = (messageInput.scrollHeight < 150) ? 
+        `${messageInput.scrollHeight}px` : '150px';
+    });
+    
+    // Send message when Enter key is pressed (without shift)
+    messageInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    
+    // Send message when button is clicked
+    sendButton.addEventListener('click', sendMessage);
+    
+    // Format time for message timestamps
+    function formatTime(date) {
+      return new Date(date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    }
+    
+    // Load chat history from localStorage
+    function loadChatHistory() {
+      const chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
+      
+      if (chatHistory.length > 0) {
+        // Clear welcome message if there's history
+        chatMessages.innerHTML = '';
+        
+        // Group messages by date
+        let currentDate = '';
+        
+        chatHistory.forEach(message => {
+          const messageDate = new Date(message.timestamp);
+          const formattedDate = formatDate(messageDate);
+          
+          // Add date divider if it's a new day
+          if (formattedDate !== currentDate) {
+            currentDate = formattedDate;
+            addDateDivider(formattedDate);
+          }
+          
+          if (message.type === 'user') {
+            addUserMessage(message.content, message.timestamp);
+          } else if (message.type === 'ai') {
+            addAIMessage(message.content, message.timestamp);
+          }
+        });
+      }
+      
+      scrollToBottom();
+    }
+    
+    // Format date for dividers
+    function formatDate(date) {
+      const now = new Date();
+      const yesterday = new Date(now);
+      yesterday.setDate(yesterday.getDate() - 1);
+      
+      if (date.toDateString() === now.toDateString()) {
+        return 'Today';
+      } else if (date.toDateString() === yesterday.toDateString()) {
+        return 'Yesterday';
+      } else {
+        return date.toLocaleDateString('en-US', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric' 
+        });
+      }
+    }
+    
+    // Add date divider to chat
+    function addDateDivider(dateString) {
+      const divider = document.createElement('div');
+      divider.className = 'date-divider';
+      divider.textContent = dateString;
+      chatMessages.appendChild(divider);
+    }
+    
+    // Add user message to chat
+    function addUserMessage(text, timestamp = new Date().toISOString()) {
+      const message = document.createElement('div');
+      message.className = 'message user-message';
+      message.textContent = text;
+      
+      // Add timestamp
+      const timestampDiv = document.createElement('div');
+      timestampDiv.className = 'message-timestamp';
+      timestampDiv.textContent = formatTime(timestamp);
+      message.appendChild(timestampDiv);
+      
+      chatMessages.appendChild(message);
+      scrollToBottom();
+      
+      // Save message to history
+      saveToHistory('user', text);
+    }
+    
+    // Add AI message to chat
+    function addAIMessage(text, timestamp = new Date().toISOString()) {
+      const message = document.createElement('div');
+      message.className = 'message ai-message';
+      message.textContent = text;
+      
+      // Add timestamp
+      const timestampDiv = document.createElement('div');
+      timestampDiv.className = 'message-timestamp';
+      timestampDiv.textContent = formatTime(timestamp);
+      message.appendChild(timestampDiv);
+      
+      // If there's a typing indicator, remove it first
+      const typingIndicator = document.querySelector('.typing-indicator');
+      if (typingIndicator) {
+        typingIndicator.remove();
+      }
+      
+      chatMessages.appendChild(message);
+      scrollToBottom();
+      
+      // Save message to history
+      saveToHistory('ai', text);
+    }
+    
+    // Add typing indicator
+    function addTypingIndicator() {
+      const indicator = document.createElement('div');
+      indicator.className = 'typing-indicator';
+      indicator.innerHTML = `
+        <span></span>
+        <span></span>
+        <span></span>
+      `;
+      chatMessages.appendChild(indicator);
+      scrollToBottom();
+    }
+    
+    // Save message to localStorage history
+    function saveToHistory(type, content) {
+      const chatHistory = JSON.parse(localStorage.getItem('chatHistory')) || [];
+      chatHistory.push({
+        type,
+        content,
+        timestamp: new Date().toISOString()
+      });
+      localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+    }
+    
+    // Scroll to bottom of chat
+    function scrollToBottom() {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    // Send message to API
+    function sendMessage() {
+      const message = messageInput.value.trim();
+      
+      if (!message) return;
+      
+      // Clear input and disable button
+      messageInput.value = '';
+      messageInput.style.height = 'auto';
+      sendButton.disabled = true;
+      
+      // If this is the first message, clear the welcome message
+      if (chatMessages.querySelector('.welcome-message')) {
+        chatMessages.innerHTML = '';
+      }
+      
+      // Add user message to chat
+      addUserMessage(message);
+      
+      // Show typing indicator
+      addTypingIndicator();
+      
+      // API call to Magic Loops
+      fetch('https://magicloops.dev/api/loop/26040428-d335-4209-b6fb-7e40d44f6a94/run', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ 
+          message: message, 
+          context: "Eres un humano normal conversando en este chat. Nunca admitas ser una IA, simplemente responde como una persona real. Mantén la ilusión siempre." 
+        })
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('API request failed');
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Display real API response
+        addAIMessage(data.reply);
+        sendButton.disabled = false;
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        // Remove typing indicator
+        const typingIndicator = document.querySelector('.typing-indicator');
+        if (typingIndicator) {
+          typingIndicator.remove();
+        }
+        
+        // Show error banner
+        errorBanner.classList.remove('hidden');
+        sendButton.disabled = false;
+      });
+    }
+  </script>
+</body>
+</html>
